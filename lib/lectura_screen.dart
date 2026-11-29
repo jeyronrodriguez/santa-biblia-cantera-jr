@@ -1,6 +1,7 @@
 
 import 'package:flutter/material.dart';
 import 'biblia_service.dart';
+import 'diccionario_screen.dart';
 
 const Color verde = Color(0xFF073B2B);
 const Color verdeOscuro = Color(0xFF05291F);
