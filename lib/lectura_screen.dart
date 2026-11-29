@@ -1,5 +1,12 @@
+
 import 'package:flutter/material.dart';
 import 'biblia_service.dart';
+
+const Color verde = Color(0xFF073B2B);
+const Color verdeOscuro = Color(0xFF05291F);
+const Color dorado = Color(0xFFD6AD55);
+const Color pergamino = Color(0xFFF5E8C9);
+const Color tinta = Color(0xFF173D2C);
 
 class LecturaScreen extends StatefulWidget {
   const LecturaScreen({super.key});
@@ -12,9 +19,13 @@ class _LecturaScreenState extends State<LecturaScreen> {
   late Future<List<BibliaLibro>> futuroBiblia;
 
   List<BibliaLibro> libros = [];
-
   BibliaLibro? libroSeleccionado;
   int? capituloSeleccionado;
+
+  int paginaActual = 0;
+  final Set<String> favoritos = {};
+  final TextEditingController busquedaController =
+      TextEditingController();
 
   @override
   void initState() {
@@ -22,37 +33,59 @@ class _LecturaScreenState extends State<LecturaScreen> {
     futuroBiblia = BibliaService.cargarBiblia();
   }
 
+  @override
+  void dispose() {
+    busquedaController.dispose();
+    super.dispose();
+  }
+
+  String clave(BibliaLibro libro, int capitulo,
+      BibliaVersiculo versiculo) {
+    return '${libro.numero}-$capitulo-${versiculo.numero}';
+  }
+
   void seleccionarLibro(BibliaLibro libro) {
     setState(() {
       libroSeleccionado = libro;
-      capituloSeleccionado =
-          libro.capitulos.keys.isEmpty ? null : libro.capitulos.keys.first;
+      capituloSeleccionado = libro.capitulos.isEmpty
+          ? null
+          : libro.capitulos.keys.first;
+    });
+  }
+
+  void abrirBiblia() {
+    setState(() {
+      paginaActual = 1;
+    });
+  }
+
+  void cambiarPagina(int pagina) {
+    setState(() {
+      paginaActual = pagina;
     });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Santa Biblia Cantera Jeyron'),
-        centerTitle: true,
-      ),
+      backgroundColor: pergamino,
       body: FutureBuilder<List<BibliaLibro>>(
         future: futuroBiblia,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(
-              child: CircularProgressIndicator(),
+              child: CircularProgressIndicator(color: verde),
             );
           }
 
           if (snapshot.hasError) {
             return Center(
               child: Padding(
-                padding: const EdgeInsets.all(20),
+                padding: const EdgeInsets.all(24),
                 child: Text(
                   'No se pudo cargar la Biblia.\n${snapshot.error}',
                   textAlign: TextAlign.center,
+                  style: const TextStyle(color: tinta),
                 ),
               ),
             );
@@ -66,69 +99,445 @@ class _LecturaScreenState extends State<LecturaScreen> {
 
           libros = snapshot.data!;
 
-          return Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: DropdownButtonFormField<int>(
-                  value: libroSeleccionado?.numero,
-                  decoration: const InputDecoration(
-                    labelText: 'Seleccionar libro',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: libros.map((libro) {
-                    return DropdownMenuItem<int>(
-                      value: libro.numero,
-                      child: Text(libro.nombre),
-                    );
-                  }).toList(),
-                  onChanged: (numero) {
-                    if (numero != null) {
-                      seleccionarLibro(
-                        libros.firstWhere(
-                          (libro) => libro.numero == numero,
-                        ),
-                      );
-                    }
-                  },
-                ),
-              ),
-
-              if (libroSeleccionado != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: DropdownButtonFormField<int>(
-                    value: capituloSeleccionado,
-                    decoration: const InputDecoration(
-                      labelText: 'Seleccionar capítulo',
-                      border: OutlineInputBorder(),
-                    ),
-                    items: libroSeleccionado!.capitulos.keys.map((capitulo) {
-                      return DropdownMenuItem<int>(
-                        value: capitulo,
-                        child: Text('Capítulo $capitulo'),
-                      );
-                    }).toList(),
-                    onChanged: (capitulo) {
-                      setState(() {
-                        capituloSeleccionado = capitulo;
-                      });
-                    },
-                  ),
-                ),
-
-              const SizedBox(height: 12),
-
-              Expanded(
-                child: libroSeleccionado == null
-                    ? const Center(
-                        child: Text('Selecciona un libro para comenzar.'),
-                      )
-                    : _mostrarVersiculos(),
-              ),
-            ],
+          return SafeArea(
+            child: IndexedStack(
+              index: paginaActual,
+              children: [
+                _pantallaInicio(),
+                _pantallaBiblia(),
+                _pantallaBuscar(),
+                _pantallaGuardados(),
+              ],
+            ),
           );
         },
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: paginaActual,
+        onTap: cambiarPagina,
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: verdeOscuro,
+        selectedItemColor: dorado,
+        unselectedItemColor: Colors.white70,
+        selectedFontSize: 12,
+        unselectedFontSize: 11,
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home_rounded),
+            label: 'Inicio',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.menu_book_rounded),
+            label: 'Biblia',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.search_rounded),
+            label: 'Buscar',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.bookmark_rounded),
+            label: 'Guardados',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pantallaInicio() {
+    return Container(
+      color: pergamino,
+      child: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(
+              vertical: 28,
+              horizontal: 18,
+            ),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [verde, verdeOscuro],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: dorado, width: 2),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.18),
+                  blurRadius: 10,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+            ),
+            child: Column(
+              children: [
+                const Icon(
+                  Icons.menu_book_rounded,
+                  color: dorado,
+                  size: 76,
+                ),
+                const SizedBox(height: 4),
+                const Icon(
+                  Icons.add,
+                  color: dorado,
+                  size: 34,
+                ),
+                const Text(
+                  'SANTA BIBLIA',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: dorado,
+                    fontSize: 27,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 2,
+                  ),
+                ),
+                const Text(
+                  'CANTERA JR',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: dorado,
+                    fontSize: 30,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 2,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 30,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: dorado,
+                    borderRadius: BorderRadius.circular(30),
+                  ),
+                  child: const Text(
+                    'GRATIS',
+                    style: TextStyle(
+                      color: verdeOscuro,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 17,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'La Palabra de Dios',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                const Text(
+                  'Lee, estudia y guarda tus Escrituras favoritas',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 20),
+
+          Row(
+            children: [
+              _estadistica(
+                Icons.menu_book,
+                '${libros.length}',
+                'Libros',
+              ),
+              const SizedBox(width: 9),
+              _estadistica(
+                Icons.library_books,
+                '2',
+                'Testamentos',
+              ),
+              const SizedBox(width: 9),
+              _estadistica(
+                Icons.block,
+                '0',
+                'Anuncios',
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 24),
+
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              color: verde,
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: dorado, width: 2),
+            ),
+            child: const Text(
+              'EXPLORA LA BIBLIA',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: dorado,
+                fontSize: 21,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 16),
+
+          Row(
+            children: [
+              Expanded(
+                child: _tarjetaTestamento(
+                  'Antiguo',
+                  'Testamento',
+                  Icons.menu_book_rounded,
+                  0,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: _tarjetaTestamento(
+                  'Nuevo',
+                  'Testamento',
+                  Icons.auto_stories_rounded,
+                  1,
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 22),
+
+          _botonPrincipal(
+            'COMENZAR A LEER LA BIBLIA',
+            Icons.auto_stories,
+            abrirBiblia,
+          ),
+
+          const SizedBox(height: 15),
+
+          const Text(
+            'Santa Biblia Cantera JR',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: tinta,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _estadistica(IconData icono, String numero, String titulo) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 15),
+        decoration: BoxDecoration(
+          color: verde,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: dorado, width: 1.5),
+        ),
+        child: Column(
+          children: [
+            Icon(icono, color: dorado, size: 27),
+            const SizedBox(height: 5),
+            Text(
+              numero,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            Text(
+              titulo,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tarjetaTestamento(
+    String primera,
+    String segunda,
+    IconData icono,
+    int testamento,
+  ) {
+    return InkWell(
+      onTap: () {
+        final inicio = testamento == 0 ? 0 : 39;
+        final fin = testamento == 0 ? 39 : libros.length;
+
+        if (inicio < libros.length) {
+          seleccionarLibro(libros[inicio]);
+          abrirBiblia();
+        }
+      },
+      borderRadius: BorderRadius.circular(15),
+      child: Container(
+        height: 145,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFFF4D9),
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: dorado, width: 2),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icono, size: 45, color: verde),
+            const SizedBox(height: 8),
+            Text(
+              '$primera\n$segunda',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: tinta,
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _botonPrincipal(
+    String texto,
+    IconData icono,
+    VoidCallback accion,
+  ) {
+    return ElevatedButton.icon(
+      onPressed: accion,
+      icon: Icon(icono, color: dorado),
+      label: Text(
+        texto,
+        style: const TextStyle(
+          color: dorado,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: verde,
+        padding: const EdgeInsets.symmetric(vertical: 17),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: const BorderSide(color: dorado),
+        ),
+      ),
+    );
+  }
+
+  Widget _pantallaBiblia() {
+    return Container(
+      color: pergamino,
+      child: Column(
+        children: [
+          _encabezado('LECTURA BÍBLICA'),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: DropdownButtonFormField<int>(
+              value: libroSeleccionado?.numero,
+              decoration: _decoracion('Seleccionar libro'),
+              items: libros.map((libro) {
+                return DropdownMenuItem<int>(
+                  value: libro.numero,
+                  child: Text(libro.nombre),
+                );
+              }).toList(),
+              onChanged: (numero) {
+                if (numero != null) {
+                  seleccionarLibro(
+                    libros.firstWhere((l) => l.numero == numero),
+                  );
+                }
+              },
+            ),
+          ),
+          if (libroSeleccionado != null)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: DropdownButtonFormField<int>(
+                value: capituloSeleccionado,
+                decoration: _decoracion('Seleccionar capítulo'),
+                items: libroSeleccionado!.capitulos.keys.map((capitulo) {
+                  return DropdownMenuItem<int>(
+                    value: capitulo,
+                    child: Text('Capítulo $capitulo'),
+                  );
+                }).toList(),
+                onChanged: (capitulo) {
+                  setState(() {
+                    capituloSeleccionado = capitulo;
+                  });
+                },
+              ),
+            ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: libroSeleccionado == null
+                ? const Center(
+                    child: Text(
+                      'Selecciona un libro para comenzar.',
+                      style: TextStyle(color: tinta),
+                    ),
+                  )
+                : _mostrarVersiculos(),
+          ),
+        ],
+      ),
+    );
+  }
+
+  InputDecoration _decoracion(String etiqueta) {
+    return InputDecoration(
+      labelText: etiqueta,
+      labelStyle: const TextStyle(color: verde),
+      filled: true,
+      fillColor: const Color(0xFFFFF8E9),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: dorado),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: dorado),
+      ),
+    );
+  }
+
+  Widget _encabezado(String titulo) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(19),
+      decoration: const BoxDecoration(
+        color: verde,
+        border: Border(
+          bottom: BorderSide(color: dorado, width: 2),
+        ),
+      ),
+      child: Text(
+        titulo,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          color: dorado,
+          fontSize: 21,
+          fontWeight: FontWeight.bold,
+        ),
       ),
     );
   }
@@ -142,30 +551,241 @@ class _LecturaScreenState extends State<LecturaScreen> {
       itemCount: versiculos.length,
       itemBuilder: (context, index) {
         final versiculo = versiculos[index];
+        final id = clave(
+          libroSeleccionado!,
+          capituloSeleccionado!,
+          versiculo,
+        );
+        final guardado = favoritos.contains(id);
 
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 15),
-          child: RichText(
-            text: TextSpan(
-              style: const TextStyle(
-                color: Colors.black87,
-                fontSize: 18,
-                height: 1.7,
-              ),
-              children: [
-                TextSpan(
-                  text: '${versiculo.numero} ',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF9A762F),
+        return Container(
+          margin: const EdgeInsets.only(bottom: 12),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF8E9),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: dorado.withOpacity(0.55),
+            ),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: RichText(
+                  text: TextSpan(
+                    style: const TextStyle(
+                      color: Colors.black87,
+                      fontSize: 18,
+                      height: 1.7,
+                    ),
+                    children: [
+                      TextSpan(
+                        text: '${versiculo.numero} ',
+                        style: const TextStyle(
+                          color: verde,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      TextSpan(text: versiculo.texto),
+                    ],
                   ),
                 ),
-                TextSpan(text: versiculo.texto),
-              ],
-            ),
+              ),
+              IconButton(
+                tooltip: 'Guardar versículo',
+                onPressed: () {
+                  setState(() {
+                    if (guardado) {
+                      favoritos.remove(id);
+                    } else {
+                      favoritos.add(id);
+                    }
+                  });
+                },
+                icon: Icon(
+                  guardado
+                      ? Icons.bookmark
+                      : Icons.bookmark_border,
+                  color: verde,
+                ),
+              ),
+            ],
           ),
         );
       },
+    );
+  }
+
+  Widget _pantallaBuscar() {
+    final consulta = busquedaController.text.trim().toLowerCase();
+
+    final resultados = <Map<String, dynamic>>[];
+
+    if (consulta.isNotEmpty) {
+      for (final libro in libros) {
+        for (final entrada in libro.capitulos.entries) {
+          for (final versiculo in entrada.value) {
+            if (versiculo.texto.toLowerCase().contains(consulta)) {
+              resultados.add({
+                'libro': libro,
+                'capitulo': entrada.key,
+                'versiculo': versiculo,
+              });
+            }
+          }
+        }
+      }
+    }
+
+    return Container(
+      color: pergamino,
+      child: Column(
+        children: [
+          _encabezado('BUSCAR EN LA BIBLIA'),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: TextField(
+              controller: busquedaController,
+              onChanged: (_) => setState(() {}),
+              decoration: _decoracion('Escribe una palabra o frase').copyWith(
+                prefixIcon: const Icon(Icons.search, color: verde),
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.clear, color: verde),
+                  onPressed: () {
+                    busquedaController.clear();
+                    setState(() {});
+                  },
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: consulta.isEmpty
+                ? const Center(
+                    child: Text(
+                      'Escribe una palabra para buscar.',
+                      style: TextStyle(color: tinta),
+                    ),
+                  )
+                : resultados.isEmpty
+                    ? const Center(
+                        child: Text('No se encontraron resultados.'),
+                      )
+                    : ListView.builder(
+                        itemCount: resultados.length,
+                        itemBuilder: (context, index) {
+                          final resultado = resultados[index];
+                          final BibliaLibro libro = resultado['libro'];
+                          final int capitulo = resultado['capitulo'];
+                          final BibliaVersiculo versiculo =
+                              resultado['versiculo'];
+
+                          return ListTile(
+                            title: Text(
+                              '${libro.nombre} $capitulo:${versiculo.numero}',
+                              style: const TextStyle(
+                                color: verde,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            subtitle: Text(versiculo.texto),
+                            onTap: () {
+                              seleccionarLibro(libro);
+                              setState(() {
+                                capituloSeleccionado = capitulo;
+                                paginaActual = 1;
+                              });
+                            },
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pantallaGuardados() {
+    final guardados = <Map<String, dynamic>>[];
+
+    for (final libro in libros) {
+      for (final entrada in libro.capitulos.entries) {
+        for (final versiculo in entrada.value) {
+          if (favoritos.contains(
+            clave(libro, entrada.key, versiculo),
+          )) {
+            guardados.add({
+              'libro': libro,
+              'capitulo': entrada.key,
+              'versiculo': versiculo,
+            });
+          }
+        }
+      }
+    }
+
+    return Container(
+      color: pergamino,
+      child: Column(
+        children: [
+          _encabezado('MIS VERSÍCULOS GUARDADOS'),
+          Expanded(
+            child: guardados.isEmpty
+                ? const Center(
+                    child: Text(
+                      'Todavía no tienes versículos guardados.',
+                      style: TextStyle(color: tinta),
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.all(14),
+                    itemCount: guardados.length,
+                    itemBuilder: (context, index) {
+                      final item = guardados[index];
+                      final BibliaLibro libro = item['libro'];
+                      final int capitulo = item['capitulo'];
+                      final BibliaVersiculo versiculo =
+                          item['versiculo'];
+
+                      return Card(
+                        color: const Color(0xFFFFF8E9),
+                        child: ListTile(
+                          title: Text(
+                            '${libro.nombre} $capitulo:${versiculo.numero}',
+                            style: const TextStyle(
+                              color: verde,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          subtitle: Text(versiculo.texto),
+                          trailing: IconButton(
+                            icon: const Icon(
+                              Icons.delete_outline,
+                              color: verde,
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                favoritos.remove(
+                                  clave(libro, capitulo, versiculo),
+                                );
+                              });
+                            },
+                          ),
+                          onTap: () {
+                            seleccionarLibro(libro);
+                            setState(() {
+                              capituloSeleccionado = capitulo;
+                              paginaActual = 1;
+                            });
+                          },
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }
