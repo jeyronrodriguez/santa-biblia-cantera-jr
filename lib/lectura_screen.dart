@@ -102,14 +102,15 @@ class _LecturaScreenState extends State<LecturaScreen> {
 
           return SafeArea(
             child: IndexedStack(
-              index: paginaActual,
-              children: [
-                _pantallaInicio(),
-                _pantallaBiblia(),
-                _pantallaBuscar(),
-                _pantallaGuardados(),
-              ],
-            ),
+  index: paginaActual,
+  children: [
+    _pantallaInicio(),
+    _pantallaBiblia(),
+    _pantallaBuscar(),
+    _pantallaGuardados(),
+    const DiccionarioScreen(),
+  ],
+),
           );
         },
       ),
@@ -139,6 +140,10 @@ class _LecturaScreenState extends State<LecturaScreen> {
             icon: Icon(Icons.bookmark_rounded),
             label: 'Guardados',
           ),
+BottomNavigationBarItem(
+  icon: Icon(Icons.menu_book_outlined),
+  label: 'Diccionario',
+),
         ],
       ),
     );
