@@ -20,4 +20,5 @@ flutter:
   uses-material-design: true
   assets:
     - assets/biblia/Spanish-json/
+    - assets/diccionario/
 
