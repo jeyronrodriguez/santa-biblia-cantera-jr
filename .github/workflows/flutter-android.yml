@@ -32,3 +32,4 @@ jobs:
         with:
           name: Santa-Biblia-Cantera-JR
           path: build/app/outputs/flutter-apk/app-release.apk
+
