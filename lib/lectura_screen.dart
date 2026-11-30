@@ -46,56 +46,7 @@ void initState() {
 
 Future<void> configurarAudio() async {
   try {
-    await lector.setLanguage('es-ES');
-    await lector.setSpeechRate(0.42);
-    await lector.setPitch(0.85);
-    await lector.awaitSpeakCompletion(false);
-
-    lector.setStartHandler(() {
-      if (!mounted) return;
-      setState(() {
-        audioReproduciendo = true;
-        audioPausado = false;
-      });
-    });
-
-    lector.setCompletionHandler(() {
-      if (!mounted) return;
-      setState(() {
-        audioReproduciendo = false;
-        audioPausado = false;
-      });
-    });
-
-    lector.setCancelHandler(() {
-      if (!mounted) return;
-      setState(() {
-        audioReproduciendo = false;
-        audioPausado = false;
-      });
-    });
-
-    lector.setErrorHandler((mensaje) {
-      debugPrint('Error de audio: $mensaje');
-      if (!mounted) return;
-      setState(() {
-        audioReproduciendo = false;
-        audioPausado = false;
-      });
-    });
-
-    final voces = await lector.getVoices;
-
-    if (mounted && voces != null) {
-      setState(() {
-        vocesDisponibles = List<dynamic>.from(voces);
-      });
-    }
-  } catch (e) {
-    debugPrint('Error al configurar el audio: $e');
-  }
-}
-
+    
     await lector.setLanguage('es-ES');
     await lector.setSpeechRate(0.42);
     await lector.setPitch(0.85);
