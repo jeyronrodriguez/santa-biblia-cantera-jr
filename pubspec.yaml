@@ -21,4 +21,5 @@ flutter:
   assets:
     - assets/biblia/Spanish-json/
     - assets/diccionario/
+  - assets/imagenes/
 
