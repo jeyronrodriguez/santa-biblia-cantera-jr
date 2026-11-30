@@ -21,6 +21,9 @@ jobs:
       - name: Generar configuracion Android
         run: flutter create --platforms=android .
 
+      - name: Revisar configuracion Android
+        run: cat android/settings.gradle.kts
+
       - name: Instalar dependencias
         run: flutter pub get
 
