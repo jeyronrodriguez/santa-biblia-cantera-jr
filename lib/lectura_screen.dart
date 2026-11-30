@@ -37,22 +37,167 @@ List<dynamic> vocesDisponibles = [];
   final TextEditingController busquedaController =
       TextEditingController();
 
-  @override
-  void initState() {
-    super.initState();
-    futuroBiblia = BibliaService.cargarBiblia();
+ @override
+void initState() {
+  super.initState();
+  futuroBiblia = BibliaService.cargarBiblia();
+  configurarAudio();
+}
+
+Future<void> configurarAudio() async {
+  try {
+    await lector.setLanguage('es-ES');
+    await lector.setSpeechRate(0.42);
+    await lector.setPitch(0.85);
+    await lector.awaitSpeakCompletion(false);
+
+    lector.setStartHandler(() {
+      if (!mounted) return;
+      setState(() {
+        audioReproduciendo = true;
+        audioPausado = false;
+      });
+    });
+
+    lector.setCompletionHandler(() {
+      if (!mounted) return;
+      setState(() {
+        audioReproduciendo = false;
+        audioPausado = false;
+      });
+    });
+
+    lector.setCancelHandler(() {
+      if (!mounted) return;
+      setState(() {
+        audioReproduciendo = false;
+        audioPausado = false;
+      });
+    });
+
+    lector.setErrorHandler((mensaje) {
+      debugPrint('Error de audio: $mensaje');
+      if (!mounted) return;
+      setState(() {
+        audioReproduciendo = false;
+        audioPausado = false;
+      });
+    });
+
+    final voces = await lector.getVoices;
+
+    if (mounted && voces != null) {
+      setState(() {
+        vocesDisponibles = List<dynamic>.from(voces);
+      });
+    }
+  } catch (e) {
+    debugPrint('Error al configurar el audio: $e');
   }
+}
+
+    await lector.setLanguage('es-ES');
+    await lector.setSpeechRate(0.42);
+    await lector.setPitch(0.85);
+
+    final voces = await lector.getVoices;
+
+    if (mounted && voces != null) {
+      setState(() {
+        vocesDisponibles = List<dynamic>.from(voces);
+      });
+    }
+  } catch (e) {
+    debugPrint('Error al configurar el audio: $e');
+  }
+}
 
   @override
-  void dispose() {
-    busquedaController.dispose();
-    super.dispose();
-  }
+void dispose() {
+  lector.stop();
+  busquedaController.dispose();
+  super.dispose();
+}
 
   String clave(BibliaLibro libro, int capitulo,
       BibliaVersiculo versiculo) {
     return '${libro.numero}-$capitulo-${versiculo.numero}';
   }
+Future<void> reproducirCapitulo() async {
+  if (libroSeleccionado == null || capituloSeleccionado == null) {
+    return;
+  }
+
+  final versiculos =
+      libroSeleccionado!.capitulos[capituloSeleccionado] ?? [];
+
+  if (versiculos.isEmpty) return;
+
+  final texto = versiculos
+      .map((versiculo) => versiculo.texto)
+      .join('. ');
+
+  try {
+    await lector.stop();
+    await lector.speak(texto);
+
+    if (mounted) {
+      setState(() {
+        audioReproduciendo = true;
+        audioPausado = false;
+      });
+    }
+  } catch (e) {
+    debugPrint('Error al reproducir: $e');
+  }
+}
+
+Future<void> pausarAudio() async {
+  await lector.pause();
+
+  if (mounted) {
+    setState(() {
+      audioPausado = true;
+    });
+  }
+}
+
+Future<void> detenerAudio() async {
+  await lector.stop();
+
+  if (mounted) {
+    setState(() {
+      audioReproduciendo = false;
+      audioPausado = false;
+    });
+  }
+}
+
+Future<void> cambiarVoz(String voz) async {
+  tipoVoz = voz;
+
+  final vozElegida = voz == 'masculina' ? 'male' : 'female';
+
+  try {
+    final coincidencias = vocesDisponibles.where((v) {
+      final nombre = v['name'].toString().toLowerCase();
+      final genero = v['gender']?.toString().toLowerCase() ?? '';
+
+      return genero == vozElegida ||
+          nombre.contains(vozElegida);
+    }).toList();
+
+    if (coincidencias.isNotEmpty) {
+      await lector.setVoice(
+        Map<String, String>.from(coincidencias.first),
+      );
+    }
+
+    if (mounted) setState(() {});
+  } catch (e) {
+    debugPrint('Error al cambiar la voz: $e');
+  }
+}
 
   void seleccionarLibro(BibliaLibro libro) {
     setState(() {
@@ -456,6 +601,91 @@ BottomNavigationBarItem(
       ),
     );
   }
+Widget _controlesAudio() {
+  return Container(
+    margin: const EdgeInsets.symmetric(horizontal: 14),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: verde,
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: dorado, width: 1.5),
+    ),
+    child: Column(
+      children: [
+        const Text(
+          'ESCUCHAR CAPÍTULO',
+          style: TextStyle(
+            color: dorado,
+            fontWeight: FontWeight.bold,
+            fontSize: 17,
+          ),
+        ),
+        const SizedBox(height: 10),
+
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+          children: [
+            IconButton(
+              tooltip: 'Reproducir',
+              onPressed: reproducirCapitulo,
+              icon: const Icon(
+                Icons.play_circle_fill,
+                color: dorado,
+                size: 38,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Pausar',
+              onPressed: pausarAudio,
+              icon: const Icon(
+                Icons.pause_circle_filled,
+                color: Colors.white,
+                size: 38,
+              ),
+            ),
+            IconButton(
+              tooltip: 'Detener',
+              onPressed: detenerAudio,
+              icon: const Icon(
+                Icons.stop_circle,
+                color: Colors.redAccent,
+                size: 38,
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 8),
+
+        DropdownButtonFormField<String>(
+          value: tipoVoz,
+          dropdownColor: const Color(0xFFFFF8E9),
+          decoration: const InputDecoration(
+            labelText: 'Seleccionar voz',
+            filled: true,
+            fillColor: Color(0xFFFFF8E9),
+            border: OutlineInputBorder(),
+          ),
+          items: const [
+            DropdownMenuItem(
+              value: 'masculina',
+              child: Text('Voz masculina'),
+            ),
+            DropdownMenuItem(
+              value: 'femenina',
+              child: Text('Voz femenina'),
+            ),
+          ],
+          onChanged: (voz) {
+            if (voz != null) {
+              cambiarVoz(voz);
+            }
+          },
+        ),
+      ],
+    ),
+  );
+}
 
   Widget _pantallaBiblia() {
     return Container(
@@ -503,6 +733,13 @@ BottomNavigationBarItem(
               ),
             ),
           const SizedBox(height: 12),
+
+if (libroSeleccionado != null &&
+    capituloSeleccionado != null)
+  _controlesAudio(),
+
+const SizedBox(height: 12),
+
           Expanded(
             child: libroSeleccionado == null
                 ? const Center(
