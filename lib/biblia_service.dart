@@ -1,6 +1,6 @@
 
 import 'dart:convert';
-import 'package:flutter/services.dart';
+import 'package:flutter/services.dart';🦾
 
 class BibliaVersiculo {
   final int numero;
