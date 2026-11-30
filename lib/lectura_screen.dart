@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'biblia_service.dart';
 import 'diccionario_screen.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 
 const Color verde = Color(0xFF073B2B);
 const Color verdeOscuro = Color(0xFF05291F);
@@ -18,6 +19,14 @@ class LecturaScreen extends StatefulWidget {
 
 class _LecturaScreenState extends State<LecturaScreen> {
   late Future<List<BibliaLibro>> futuroBiblia;
+
+final FlutterTts lector = FlutterTts();
+
+bool audioReproduciendo = false;
+bool audioPausado = false;
+String tipoVoz = 'masculina';
+
+List<dynamic> vocesDisponibles = [];
 
   List<BibliaLibro> libros = [];
   BibliaLibro? libroSeleccionado;
