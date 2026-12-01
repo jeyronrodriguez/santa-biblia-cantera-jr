@@ -1,4 +1,4 @@
-
+import 'sopa_letras_screen.dart';
 import 'package:flutter/material.dart';
 
 const Color juegoVerde = Color(0xFF073B2B);
