@@ -1,0 +1,196 @@
+
+import 'package:flutter/material.dart';
+
+class SopaLetrasScreen extends StatefulWidget {
+  final Function(int) alGanar;
+
+  const SopaLetrasScreen({
+    super.key,
+    required this.alGanar,
+  });
+
+  @override
+  State<SopaLetrasScreen> createState() =>
+      _SopaLetrasScreenState();
+}
+
+class _SopaLetrasScreenState extends State<SopaLetrasScreen> {
+  final List<String> palabras = [
+    'JESUS',
+    'MOISES',
+    'DAVID',
+    'PEDRO',
+    'PABLO',
+  ];
+
+  final List<String> letras = [
+    'J','E','S','U','S',
+    'A','M','O','I','S',
+    'D','A','V','I','D',
+    'P','E','D','R','O',
+    'L','B','O','A','S',
+  ];
+
+  final Set<String> encontradas = {};
+  final Set<int> seleccionadas = {};
+
+  void seleccionarLetra(int indice) {
+    setState(() {
+      if (seleccionadas.contains(indice)) {
+        seleccionadas.remove(indice);
+      } else {
+        seleccionadas.add(indice);
+      }
+
+      comprobarPalabras();
+    });
+  }
+
+  void comprobarPalabras() {
+    // Las palabras están organizadas horizontalmente.
+    final lineas = [
+      [0, 1, 2, 3, 4],
+      [5, 6, 7, 8, 9],
+      [10, 11, 12, 13, 14],
+      [15, 16, 17, 18, 19],
+    ];
+
+    for (int i = 0; i < lineas.length; i++) {
+      final palabra = lineas[i]
+          .map((indice) => letras[indice])
+          .join();
+
+      if (palabras.contains(palabra) &&
+          lineas[i].every(seleccionadas.contains)) {
+        if (encontradas.add(palabra)) {
+          widget.alGanar(20);
+        }
+      }
+    }
+
+    if (encontradas.length == palabras.length) {
+      Future.delayed(const Duration(milliseconds: 400), () {
+        if (mounted) mostrarResultado();
+      });
+    }
+  }
+
+  void mostrarResultado() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('¡Excelente trabajo!'),
+        content: Text(
+          'Encontraste ${encontradas.length} palabras.\n'
+          'Ganaste ${encontradas.length * 20} puntos.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              Navigator.pop(context);
+            },
+            child: const Text('CONTINUAR'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5E8C9),
+      appBar: AppBar(
+        title: const Text('Sopa de letras bíblica'),
+        backgroundColor: const Color(0xFF073B2B),
+        foregroundColor: const Color(0xFFD6AD55),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.all(18),
+        children: [
+          const Text(
+            'ENCUENTRA LAS PALABRAS',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Color(0xFF073B2B),
+              fontSize: 21,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Palabras encontradas: ${encontradas.length}/${palabras.length}',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 18),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: letras.length,
+            gridDelegate:
+                const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 5,
+              crossAxisSpacing: 6,
+              mainAxisSpacing: 6,
+            ),
+            itemBuilder: (context, index) {
+              final activa = seleccionadas.contains(index);
+
+              return InkWell(
+                onTap: () => seleccionarLetra(index),
+                child: Container(
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: activa
+                        ? const Color(0xFFD6AD55)
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(
+                      color: const Color(0xFF073B2B),
+                    ),
+                  ),
+                  child: Text(
+                    letras[index],
+                    style: const TextStyle(
+                      fontSize: 23,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF073B2B),
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+          const SizedBox(height: 22),
+          const Text(
+            'PALABRAS QUE DEBES ENCONTRAR',
+            style: TextStyle(
+              color: Color(0xFF073B2B),
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+          ...palabras.map((palabra) => ListTile(
+            leading: Icon(
+              encontradas.contains(palabra)
+                  ? Icons.check_circle
+                  : Icons.search,
+              color: const Color(0xFF073B2B),
+            ),
+            title: Text(
+              palabra,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                decoration: encontradas.contains(palabra)
+                    ? TextDecoration.lineThrough
+                    : TextDecoration.none,
+              ),
+            ),
+          )),
+        ],
+      ),
+    );
+  }
+}
