@@ -215,6 +215,7 @@ Future<void> cambiarVoz(String voz) async {
     _pantallaBuscar(),
     _pantallaGuardados(),
     const DiccionarioScreen(),
+    const JuegosScreen(),
   ],
 ),
           );
@@ -230,27 +231,31 @@ Future<void> cambiarVoz(String voz) async {
         selectedFontSize: 12,
         unselectedFontSize: 11,
         items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_rounded),
-            label: 'Inicio',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.menu_book_rounded),
-            label: 'Biblia',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.search_rounded),
-            label: 'Buscar',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.bookmark_rounded),
-            label: 'Guardados',
-          ),
-BottomNavigationBarItem(
-  icon: Icon(Icons.menu_book_outlined),
-  label: 'Diccionario',
-),
-        ],
+  BottomNavigationBarItem(
+    icon: Icon(Icons.home_rounded),
+    label: 'Inicio',
+  ),
+  BottomNavigationBarItem(
+    icon: Icon(Icons.menu_book_rounded),
+    label: 'Biblia',
+  ),
+  BottomNavigationBarItem(
+    icon: Icon(Icons.search_rounded),
+    label: 'Buscar',
+  ),
+  BottomNavigationBarItem(
+    icon: Icon(Icons.bookmark_rounded),
+    label: 'Guardados',
+  ),
+  BottomNavigationBarItem(
+    icon: Icon(Icons.menu_book_outlined),
+    label: 'Diccionario',
+  ),
+  BottomNavigationBarItem(
+    icon: Icon(Icons.emoji_events_rounded),
+    label: 'Juegos',
+  ),
+],
       ),
     );
   }
