@@ -43,35 +43,50 @@ class _JuegosScreenState extends State<JuegosScreen> {
     });
   }
 
-  void abrirJuego(int id) {
-    if (id == 0) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => TriviaBiblicaScreen(
-            alGanar: sumarPuntos,
-          ),
+void abrirJuego(int id) {
+  if (id == 0) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => TriviaBiblicaScreen(
+          alGanar: sumarPuntos,
         ),
-      );
-    } else {
-      final nombres = [
-        'Trivia bíblica',
-        'Sopa de letras',
-        'Completa el versículo',
-        'Adivina el personaje',
-        'Memoria bíblica',
-        'Ordena la historia',
-        'Batalla bíblica',
-      ];
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${nombres[id]} estará disponible en las próximas etapas.'),
-          backgroundColor: juegoVerde,
-        ),
-      );
-    }
+      ),
+    );
+    return;
   }
+
+  if (id == 1) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SopaLetrasScreen(
+          alGanar: sumarPuntos,
+        ),
+      ),
+    );
+    return;
+  }
+
+  final nombres = [
+    'Trivia bíblica',
+    'Sopa de letras',
+    'Completa el versículo',
+    'Adivina el personaje',
+    'Memoria bíblica',
+    'Ordena la historia',
+    'Batalla bíblica',
+  ];
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(
+        '${nombres[id]} estará disponible próximamente.',
+      ),
+    ),
+  );
+}
+
 
   @override
   Widget build(BuildContext context) {
